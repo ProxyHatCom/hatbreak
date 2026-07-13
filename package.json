@@ -1,0 +1,67 @@
+{
+  "name": "unhat",
+  "version": "0.1.0",
+  "description": "Anti-detect web fetch engine: any URL → clean Markdown, auto-escalating from HTTP to a real stealth browser through residential proxies, with an optional CAPTCHA solver. By ProxyHat.",
+  "keywords": [
+    "web-scraping",
+    "scraper",
+    "anti-bot",
+    "anti-detect",
+    "cloudflare-bypass",
+    "captcha-solver",
+    "residential-proxy",
+    "proxy",
+    "stealth-browser",
+    "patchright",
+    "markdown",
+    "crawler"
+  ],
+  "homepage": "https://github.com/ProxyHatCom/unhat",
+  "bugs": "https://github.com/ProxyHatCom/unhat/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ProxyHatCom/unhat.git"
+  },
+  "license": "MIT",
+  "author": "ProxyHat (https://proxyhat.com)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "linkedom": "^0.18.0",
+    "patchright": "^1.61.0",
+    "proxyhat": "^0.2.0",
+    "turndown": "^7.2.0",
+    "undici": "^6.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/turndown": "^5.0.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
