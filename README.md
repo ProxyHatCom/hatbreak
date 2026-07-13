@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🎩 unhat
+# 🎩 hatbreak
 
 **Anti-detect web fetch engine.** Any URL → clean Markdown, escalating from a fast HTTP request to a real stealth browser through residential proxies — with an optional CAPTCHA solver.
 
-[![npm](https://img.shields.io/npm/v/unhat)](https://www.npmjs.com/package/unhat)
-[![license](https://img.shields.io/npm/l/unhat)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/hatbreak)](https://www.npmjs.com/package/hatbreak)
+[![license](https://img.shields.io/npm/l/hatbreak)](./LICENSE)
 
 </div>
 
 ---
 
-`unhat` is the engine that powers [HatFetch](https://github.com/ProxyHatCom/HatFetch). Give it a URL; it returns the page as clean, LLM-ready Markdown — and it only spends effort when a page needs it:
+`hatbreak` is the engine that powers [HatFetch](https://github.com/ProxyHatCom/HatFetch). Give it a URL; it returns the page as clean, LLM-ready Markdown — and it only spends effort when a page needs it:
 
 1. **HTTP** — fast fetch → main-content extraction → Markdown. Handles the server-rendered web with no browser.
 2. **Stealth browser** — if the page is an empty JavaScript app, or gets blocked, it escalates to a real [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) Chromium (patched to beat headless fingerprinting) running **through residential proxies**, with human-like behavior.
@@ -20,13 +20,13 @@
 ## Install
 
 ```bash
-npm install unhat
+npm install hatbreak
 ```
 
 ## Quick start
 
 ```ts
-import { Unblock } from "unhat";
+import { Unblock } from "hatbreak";
 
 const ub = new Unblock(); // reads PROXYHAT_API_KEY / CAPTCHA_API_KEY from env
 
@@ -41,7 +41,7 @@ await ub.close();
 Function API (no class):
 
 ```ts
-import { retrieve } from "unhat";
+import { retrieve } from "hatbreak";
 const page = await retrieve("https://example.com", { render: "auto" });
 ```
 
@@ -57,7 +57,7 @@ const page = await retrieve("https://example.com", { render: "auto" });
 | Interactive CAPTCHAs (Turnstile / reCAPTCHA / hCaptcha) | ✅ With a solver key (`CAPTCHA_API_KEY`) |
 | The very hardest anti-bot (aggressive DataDome / PerimeterX) | ⚠️ Sometimes blocked — returns an honest error, never a CAPTCHA page as "content" |
 
-No engine passes 100% of anti-bot in 2026. `unhat` gets you the calm-to-hard web reliably and is honest about the rest.
+No engine passes 100% of anti-bot in 2026. `hatbreak` gets you the calm-to-hard web reliably and is honest about the rest.
 
 ## Configuration (environment variables)
 
@@ -91,7 +91,7 @@ interface RetrieveResult {
 ## Safety
 
 - **SSRF guard** — refuses internal / loopback / cloud-metadata addresses (it's a tool you may hand to an autonomous agent).
-- **No silent block-pages** — if a challenge/block page slips through, `unhat` throws `UnblockError` instead of returning it as content.
+- **No silent block-pages** — if a challenge/block page slips through, `hatbreak` throws `UnblockError` instead of returning it as content.
 
 ## Roadmap
 

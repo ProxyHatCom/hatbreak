@@ -1,5 +1,5 @@
 {
-  "name": "unhat",
+  "name": "hatbreak",
   "version": "0.1.0",
   "description": "Anti-detect web fetch engine: any URL → clean Markdown, auto-escalating from HTTP to a real stealth browser through residential proxies, with an optional CAPTCHA solver. By ProxyHat.",
   "keywords": [
@@ -16,11 +16,11 @@
     "markdown",
     "crawler"
   ],
-  "homepage": "https://github.com/ProxyHatCom/unhat",
-  "bugs": "https://github.com/ProxyHatCom/unhat/issues",
+  "homepage": "https://github.com/ProxyHatCom/hatbreak",
+  "bugs": "https://github.com/ProxyHatCom/hatbreak/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ProxyHatCom/unhat.git"
+    "url": "git+https://github.com/ProxyHatCom/hatbreak.git"
   },
   "license": "MIT",
   "author": "ProxyHat (https://proxyhat.com)",
