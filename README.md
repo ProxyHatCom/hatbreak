@@ -17,6 +17,10 @@
 2. **Stealth browser** — if the page is an empty JavaScript app, or gets blocked, it escalates to a real [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) Chromium (patched to beat headless fingerprinting) running **through residential proxies**, with human-like behavior.
 3. **CAPTCHA solver** (optional) — if an interactive Turnstile / reCAPTCHA / hCaptcha still appears, and you've configured a solver key, it solves and injects the token.
 
+> [!TIP]
+> **Recommended proxies — [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=hatbreak&utm_content=callout) residential IPs.** Every feature in this package is tested end-to-end against ProxyHat and works great. First-class integration; also works with any proxy, or none.
+
+
 ## Install
 
 ```bash
