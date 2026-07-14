@@ -1,7 +1,7 @@
 import { fetch, ProxyAgent } from "undici";
 import { detectBlock } from "./blocks.js";
 import { hasProxy, resolveProxySpec } from "./proxy.js";
-import { assertFetchable } from "./ssrf.js";
+import { assertFetchable, assertHostDnsPublic } from "./ssrf.js";
 
 /**
  * Error thrown when a page cannot be retrieved. `userMessage` is written for the
@@ -49,6 +49,47 @@ export interface FetchOptions {
 const DEFAULT_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 
+// Redirect budget for the manual follower below (matches the WHATWG fetch limit).
+const MAX_REDIRECTS = 20;
+
+function isRedirectStatus(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+}
+
+/**
+ * Fetch following redirects MANUALLY so the SSRF guard runs on *every* hop. With
+ * undici's `redirect:"follow"` a public URL that 30x-redirects to 127.0.0.1 or
+ * 169.254.169.254 would be reached before any check; here each `Location` is
+ * re-validated (URL-literal guard + DNS-rebinding guard) before we follow it.
+ * Returns the final (non-redirect) response together with the URL it came from.
+ */
+async function fetchFollowingRedirects(
+  startUrl: string,
+  init: Parameters<typeof fetch>[1],
+): Promise<{ res: Awaited<ReturnType<typeof fetch>>; finalUrl: string }> {
+  let current = startUrl;
+  for (let hop = 0; ; hop++) {
+    const res = await fetch(current, { ...init, redirect: "manual" });
+    const location = isRedirectStatus(res.status) ? res.headers.get("location") : null;
+    if (!location) return { res, finalUrl: current };
+    if (hop >= MAX_REDIRECTS) {
+      throw new UnblockError(
+        `too many redirects (>${MAX_REDIRECTS}) fetching ${startUrl}`,
+        `${safeHost(startUrl)} redirected too many times.`,
+      );
+    }
+    const next = new URL(location, current).toString();
+    try {
+      assertFetchable(next); // SSRF guard on the redirect target (IP literals).
+      await assertHostDnsPublic(new URL(next).hostname); // …and its resolved IPs.
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new UnblockError(`unsafe redirect fetching ${startUrl}: ${reason}`, reason);
+    }
+    current = next;
+  }
+}
+
 function proxyHint(host: string, reason: string): string {
   return (
     `${host} blocked this request (${reason}). This site uses bot detection that ` +
@@ -77,6 +118,7 @@ function stillBlockedHint(host: string, reason: string): string {
 export async function fetchPage(url: string, options: FetchOptions = {}): Promise<FetchResult> {
   const { timeoutMs = 30_000, maxProxyRetries = 2, env = process.env } = options;
   assertFetchable(url); // SSRF guard: refuse internal/loopback/metadata targets.
+  await assertHostDnsPublic(new URL(url).hostname); // …and hosts that resolve to them (rebinding).
   const host = safeHost(url);
   const proxied = hasProxy(env);
 
@@ -101,9 +143,9 @@ export async function fetchPage(url: string, options: FetchOptions = {}): Promis
     const proxy = spec ? { agent: new ProxyAgent(spec.uri), label: spec.label } : null;
 
     let res;
+    let finalUrl = url;
     try {
-      res = await fetch(url, {
-        redirect: "follow",
+      const out = await fetchFollowingRedirects(url, {
         headers: {
           "user-agent": DEFAULT_UA,
           accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -112,7 +154,11 @@ export async function fetchPage(url: string, options: FetchOptions = {}): Promis
         signal: AbortSignal.timeout(timeoutMs),
         ...(proxy ? { dispatcher: proxy.agent } : {}),
       });
+      res = out.res;
+      finalUrl = out.finalUrl;
     } catch (err) {
+      // An SSRF/redirect refusal is a hard stop — never retry it or mask it as a network error.
+      if (err instanceof UnblockError) throw err;
       // Network/timeout error. If we have more proxy attempts, try again.
       if (attempt < totalAttempts - 1) continue;
       const reason = err instanceof Error ? err.message : String(err);
@@ -152,7 +198,7 @@ export async function fetchPage(url: string, options: FetchOptions = {}): Promis
     }
 
     return {
-      url: res.url || url,
+      url: res.url || finalUrl,
       status: res.status,
       contentType,
       body,

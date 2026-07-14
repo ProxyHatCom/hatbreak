@@ -1,6 +1,6 @@
 {
   "name": "hatbreak",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Anti-detect web fetch engine: any URL → clean Markdown, auto-escalating from HTTP to a real stealth browser through residential proxies, with an optional CAPTCHA solver. By ProxyHat.",
   "keywords": [
     "web-scraping",

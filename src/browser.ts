@@ -6,6 +6,7 @@ import { chromium, type Browser } from "patchright";
 import { humanize } from "./humanize.js";
 import type { ProxySpec } from "./proxy.js";
 import { type SolverConfig, trySolveCaptcha } from "./solver.js";
+import { assertFetchable, assertHostDnsPublic } from "./ssrf.js";
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -102,6 +103,14 @@ export async function renderPage(url: string, options: RenderOptions = {}): Prom
     humanize: doHumanize = true,
     solver = null,
   } = options;
+
+  // SSRF guard for the browser path: validate the ENTRY host (URL-literal +
+  // DNS-rebinding) before navigating. NOTE: this covers the initial target only —
+  // in-page redirects/subresources during navigation are not intercepted here, so
+  // the browser path is a weaker guarantee than the HTTP path's per-hop check.
+  assertFetchable(url);
+  await assertHostDnsPublic(new URL(url).hostname);
+
   const browser = await getBrowser();
 
   const context = await browser.newContext({

@@ -4,9 +4,12 @@
  * metadata, or loopback. We block obviously-internal targets up front.
  *
  * Best-effort: covers scheme, localhost, and IP literals in private/loopback/
- * link-local ranges (incl. 169.254.169.254 metadata). It does NOT resolve DNS,
- * so a hostname that resolves to a private IP (DNS rebinding) is not caught here.
+ * link-local ranges (incl. 169.254.169.254 metadata). {@link assertHostDnsPublic}
+ * additionally resolves a hostname and re-checks every resolved IP, closing the
+ * DNS-rebinding gap; callers run it before fetching and on every redirect hop.
  */
+
+import { lookup } from "node:dns/promises";
 
 function ipv4ToParts(host: string): number[] | null {
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
@@ -40,6 +43,14 @@ function isPrivateIPv6(host: string): boolean {
   return false;
 }
 
+/** Check a bare IP string (v4 or bracket-less v6) against the private-range guard. */
+function isPrivateAddress(host: string): boolean {
+  const v4 = ipv4ToParts(host);
+  if (v4) return isPrivateIPv4(v4);
+  if (host.includes(":")) return isPrivateIPv6(host);
+  return false;
+}
+
 /**
  * Validate a URL for outbound fetching. Returns the parsed URL if allowed;
  * throws with a clear reason otherwise.
@@ -59,12 +70,30 @@ export function assertFetchable(rawUrl: string): URL {
   if (host === "localhost" || host.endsWith(".localhost")) {
     throw new Error(`Refusing to fetch internal address "${host}".`);
   }
-  const v4 = ipv4ToParts(host);
-  if (v4 && isPrivateIPv4(v4)) {
-    throw new Error(`Refusing to fetch private/internal IP ${host}.`);
-  }
-  if (host.includes(":") && isPrivateIPv6(host)) {
+  if (isPrivateAddress(host)) {
     throw new Error(`Refusing to fetch private/internal IP ${host}.`);
   }
   return u;
+}
+
+/**
+ * DNS-rebinding guard: resolve `host` and reject if ANY resolved address falls in
+ * a private/loopback/link-local range. This catches a public hostname that maps to
+ * an internal IP — something the URL-literal check in {@link assertFetchable} cannot
+ * see. Best-effort by design: a resolution failure is ignored (the subsequent fetch
+ * surfaces the unreachable host itself), so a flaky resolver never blocks a normal
+ * public host. Run it before fetching and again on every redirect hop.
+ */
+export async function assertHostDnsPublic(host: string): Promise<void> {
+  let addrs: Array<{ address: string }>;
+  try {
+    addrs = await lookup(host, { all: true });
+  } catch {
+    return; // Can't resolve → let the real fetch decide; don't block public hosts.
+  }
+  for (const { address } of addrs) {
+    if (isPrivateAddress(address.toLowerCase())) {
+      throw new Error(`Refusing to fetch "${host}": resolves to private/internal IP ${address}.`);
+    }
+  }
 }
