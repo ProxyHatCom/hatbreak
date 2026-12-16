@@ -82,4 +82,12 @@ describe("fetchPage", () => {
     expect((err as Error).message).toMatch(/ECONNRESET/);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("reports a proxy configuration error as kind proxy in the HTTP path", async () => {
+    const env = { PROXYHAT_USERNAME: "u", PROXYHAT_PASSWORD: "p", PROXYHAT_CITY: "new_york_city" };
+    const err = await fetchPage("https://flaky.example", { env }).catch((e) => e);
+    expect(err).toBeInstanceOf(UnblockError);
+    expect((err as InstanceType<typeof UnblockError>).kind).toBe("proxy");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

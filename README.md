@@ -69,14 +69,32 @@ No engine passes 100% of anti-bot in 2026. `hatbreak` gets you the calm-to-hard 
 |---|---|
 | `PROXYHAT_API_KEY` | ProxyHat API key — auto-selects a residential sub-user. Get one at [proxyhat.com](https://proxyhat.com). |
 | `PROXYHAT_USERNAME` / `PROXYHAT_PASSWORD` | Explicit sub-user proxy credentials (alternative to the API key). |
-| `PROXYHAT_COUNTRY` / `PROXYHAT_REGION` / `PROXYHAT_CITY` | Geo targeting (default country `any`). |
+| `PROXYHAT_SUBUSER` | With `PROXYHAT_API_KEY`: pick a sub-user by uuid or name instead of the first usable one. |
+| `PROXYHAT_COUNTRY` / `PROXYHAT_REGION` / `PROXYHAT_CITY` | Geo targeting (default country `any`). Use the location codes from `GET https://api.proxyhat.com/v1/locations/*`. **A city needs its region**: `PROXYHAT_COUNTRY=us PROXYHAT_REGION=new_york PROXYHAT_CITY=new_york_city`. A city without a region is rejected with an error (the gateway cannot resolve it). |
 | `PROXYHAT_STICKY` | Keep one IP for a session, e.g. `30m`. Omit for rotating. |
 | `PROXYHAT_FILTER` | AI IP-quality tier: `medium` (default), `high`, `high-speed-fast`. |
 | `PROXY_URL` | Any generic `http://user:pass@host:port` proxy instead of ProxyHat. |
 | `CAPTCHA_API_KEY` | Enables the CAPTCHA solver. |
 | `CAPTCHA_PROVIDER` | `capsolver` (default) or `2captcha`. |
 
+With `PROXYHAT_API_KEY`, the first *usable* sub-user is picked: not suspended, lifecycle `active`, not still provisioning, and either not traffic-limited or with `used_traffic < traffic_limit`. Traffic is in bytes (1 GB = 10^9). A capped sub-user with `traffic_limit: 0` has **no traffic** (it is not "unlimited") and is skipped.
+
 Proxy connection is built on the official [`proxyhat`](https://www.npmjs.com/package/proxyhat) SDK.
+
+## `retrieve()` options
+
+`retrieve(url, options)` is the function API behind `Unblock.fetch()`. All options are optional.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `render` | `"auto" \| "http" \| "browser"` | `"auto"` | `http`: fast HTTP only. `browser`: force a real browser render. `auto`: HTTP first, escalate to the browser for an empty SPA shell, or for a block when a proxy is configured. |
+| `onlyMainContent` | `boolean` | `true` | Extract just the main article/content (Readability) instead of the whole page. |
+| `screenshot` | `boolean` | `false` | Also capture a PNG (`result.screenshot`). Always uses the browser. |
+| `solver` | `SolverConfig \| null` | from env | CAPTCHA solver override (`{ provider, apiKey }`). Defaults to `CAPTCHA_API_KEY` / `CAPTCHA_PROVIDER`; `null` disables it. |
+| `humanize` | `boolean` | `true` | Human-like mouse/scroll behavior in the browser. |
+| `env` | `NodeJS.ProcessEnv` | `process.env` | Environment to read proxy and solver config from. |
+
+`new Unblock({ env, solver })` takes the same `env` / `solver`; `ub.fetch(url, { render, onlyMainContent })` and `ub.screenshot(url)` forward to `retrieve()`. All errors (including bad URLs and proxy/geo configuration errors) are `UnblockError` with `kind`: `block`, `network`, `http`, `proxy` or `render`.
 
 ## `fetch` result
 

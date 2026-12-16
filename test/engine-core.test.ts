@@ -94,4 +94,33 @@ describe("retrieve() escalation orchestration", () => {
     expect(fetchPageMock).not.toHaveBeenCalled();
     expect(renderMock).not.toHaveBeenCalled();
   });
+
+  it("normalizes a city-without-region proxy error to UnblockError in browser mode", async () => {
+    const env = { PROXYHAT_USERNAME: "u", PROXYHAT_PASSWORD: "p", PROXYHAT_CITY: "new_york_city" };
+    const err = await retrieve("https://site.example", { render: "browser", env }).catch((e) => e);
+    expect(err).toBeInstanceOf(UnblockError);
+    expect(err.kind).toBe("proxy");
+    expect(err.message).toMatch(/PROXYHAT_REGION/);
+    expect(renderMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a browser render failure as kind render", async () => {
+    renderMock.mockRejectedValue(new Error("boom"));
+    const err = await retrieve("https://site.example", { render: "browser", env: {} }).catch((e) => e);
+    expect(err).toBeInstanceOf(UnblockError);
+    expect(err.kind).toBe("render");
+  });
+
+  it("wraps an SSRF-refused URL in UnblockError", async () => {
+    await expect(retrieve("http://127.0.0.1/", { env: {} })).rejects.toBeInstanceOf(UnblockError);
+  });
+
+  it("solver: null disables the env-configured solver", async () => {
+    renderMock.mockResolvedValue(rendered("ok"));
+    const env = { CAPTCHA_API_KEY: "k", CAPTCHA_PROVIDER: "capsolver" };
+    await retrieve("https://site.example", { render: "browser", env, solver: null });
+    expect(renderMock.mock.calls[0]![1].solver).toBeNull();
+    await retrieve("https://site.example", { render: "browser", env });
+    expect(renderMock.mock.calls[1]![1].solver).not.toBeNull();
+  });
 });
