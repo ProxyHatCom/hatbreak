@@ -44,7 +44,7 @@ describe("resolveProxySpec with PROXYHAT_API_KEY", () => {
         subUsersResponse([
           { uuid: "s", proxy_username: "suspended", proxy_password: "pw", traffic_limit: 1000, used_traffic: 10, suspended_at: "2026-01-01" },
           { uuid: "o", proxy_username: "overlimit", proxy_password: "pw", traffic_limit: 100, used_traffic: 100, suspended_at: null },
-          { uuid: "g", proxy_username: "good", proxy_password: "pw", traffic_limit: 0, used_traffic: 999, suspended_at: null },
+          { uuid: "g", proxy_username: "good", proxy_password: "pw", traffic_limit: 0, used_traffic: 999, suspended_at: null, is_traffic_limited: false },
         ]),
       ),
     );
@@ -52,13 +52,29 @@ describe("resolveProxySpec with PROXYHAT_API_KEY", () => {
     expect(spec?.uri).toContain("good-country-any");
   });
 
+  it("treats a capped sub-user with traffic_limit 0 as having NO traffic", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        subUsersResponse([
+          { uuid: "z", proxy_username: "zero", proxy_password: "pw", traffic_limit: 0, used_traffic: 0, suspended_at: null, is_traffic_limited: true },
+          { uuid: "p", proxy_username: "prov", proxy_password: "pw", traffic_limit: 1000, used_traffic: 0, suspended_at: null, provisioning: true },
+          { uuid: "d", proxy_username: "deleting", proxy_password: "pw", traffic_limit: 1000, used_traffic: 0, suspended_at: null, lifecycle_status: "deleting" },
+          { uuid: "ok", proxy_username: "okuser", proxy_password: "pw", traffic_limit: 1000, used_traffic: 1, suspended_at: null, lifecycle_status: "active", provisioning: false },
+        ]),
+      ),
+    );
+    const spec = await resolveProxySpec({ PROXYHAT_API_KEY: "key-zero" });
+    expect(spec?.uri).toContain("okuser-country-any");
+  });
+
   it("honors PROXYHAT_SUBUSER selection by uuid", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValueOnce(
         subUsersResponse([
-          { uuid: "u1", proxy_username: "first", proxy_password: "pw", traffic_limit: 0, used_traffic: 0, suspended_at: null },
-          { uuid: "u2", proxy_username: "second", proxy_password: "pw", traffic_limit: 0, used_traffic: 0, suspended_at: null },
+          { uuid: "u1", proxy_username: "first", proxy_password: "pw", traffic_limit: 1000, used_traffic: 0, suspended_at: null },
+          { uuid: "u2", proxy_username: "second", proxy_password: "pw", traffic_limit: 1000, used_traffic: 0, suspended_at: null },
         ]),
       ),
     );

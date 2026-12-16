@@ -26,6 +26,27 @@ interface GatewayCreds {
 const credsCache = new Map<string, Promise<GatewayCreds>>();
 
 /**
+ * A sub-user can carry traffic right now when it is active (not suspended / deleting),
+ * finished provisioning, and either has no cap (`is_traffic_limited: false`) or still
+ * has headroom. NOTE: `traffic_limit: 0` on a capped sub-user means NO traffic (the
+ * provider holds it at 1 byte), never "unlimited".
+ */
+export function isUsableSubUser(s: {
+  suspended_at?: string | null;
+  lifecycle_status?: string;
+  provisioning?: boolean;
+  is_traffic_limited?: boolean;
+  traffic_limit: number;
+  used_traffic: number;
+}): boolean {
+  if (s.suspended_at) return false;
+  if (s.lifecycle_status && s.lifecycle_status !== "active") return false;
+  if (s.provisioning) return false;
+  if (s.is_traffic_limited === false) return true;
+  return s.used_traffic < s.traffic_limit;
+}
+
+/**
  * Resolve a sub-user to connect through via the official `proxyhat` SDK.
  * Selection: an explicit PROXYHAT_SUBUSER (uuid or name) if set, otherwise the
  * first active, non-suspended sub-user with remaining traffic.
@@ -39,7 +60,7 @@ async function fetchSubUserCreds(apiKey: string, env: NodeJS.ProcessEnv): Promis
     throw new Error(`ProxyHat API lookup failed (${reason}) — check PROXYHAT_API_KEY from your dashboard.`);
   }
 
-  const usable = list.filter((s) => !s.suspended_at && (s.traffic_limit === 0 || s.used_traffic < s.traffic_limit));
+  const usable = list.filter(isUsableSubUser);
   const want = env.PROXYHAT_SUBUSER?.trim();
   const chosen = want ? list.find((s) => s.uuid === want || s.name === want) : usable[0];
 
@@ -47,7 +68,7 @@ async function fetchSubUserCreds(apiKey: string, env: NodeJS.ProcessEnv): Promis
     throw new Error(
       want
         ? `No sub-user matched PROXYHAT_SUBUSER="${want}" (or it has no proxy credentials).`
-        : "No usable ProxyHat sub-user found (all suspended or out of traffic). Top up or unsuspend one, or set PROXYHAT_SUBUSER.",
+        : "No usable ProxyHat sub-user found (all suspended, still provisioning, or out of traffic; a capped sub-user with traffic_limit 0 has no traffic). Top up or unsuspend one, or set PROXYHAT_SUBUSER.",
     );
   }
   return { username: chosen.proxy_username, password: chosen.proxy_password };
@@ -106,6 +127,12 @@ export async function resolveProxySpec(env: NodeJS.ProcessEnv = process.env): Pr
  * using the official SDK's grammar builder + gateway constants (single source of truth).
  */
 function gatewaySpec(creds: GatewayCreds, env: NodeJS.ProcessEnv, label: string): ProxySpec {
+  if (env.PROXYHAT_CITY?.trim() && !isSet(env.PROXYHAT_REGION)) {
+    throw new Error(
+      "PROXYHAT_CITY requires PROXYHAT_REGION: the gateway cannot resolve a city without its region " +
+        '(e.g. PROXYHAT_COUNTRY=us PROXYHAT_REGION=new_york PROXYHAT_CITY=new_york_city). Use the location codes from GET /v1/locations/*.',
+    );
+  }
   const username = buildProxyUsername(creds.username, {
     country: env.PROXYHAT_COUNTRY,
     region: env.PROXYHAT_REGION,
@@ -122,6 +149,11 @@ function gatewaySpec(creds: GatewayCreds, env: NodeJS.ProcessEnv, label: string)
     label,
     isProxyHat: true,
   };
+}
+
+function isSet(v: string | undefined): boolean {
+  const t = v?.trim().toLowerCase();
+  return Boolean(t) && t !== "any";
 }
 
 /** True when at least one proxy source is configured (sync; does not call the API). */

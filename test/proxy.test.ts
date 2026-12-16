@@ -35,4 +35,18 @@ describe("resolveProxySpec", () => {
   it("treats an API key as configured (hasProxy)", () => {
     expect(hasProxy({ PROXYHAT_API_KEY: "k" })).toBe(true);
   });
+
+  it("rejects a city without a region", async () => {
+    await expect(
+      resolveProxySpec({ PROXYHAT_USERNAME: "u", PROXYHAT_PASSWORD: "p", PROXYHAT_COUNTRY: "us", PROXYHAT_CITY: "new_york_city" }),
+    ).rejects.toThrowError(/PROXYHAT_CITY requires PROXYHAT_REGION/);
+  });
+
+  it("accepts city + region", async () => {
+    const spec = await resolveProxySpec({
+      PROXYHAT_USERNAME: "u", PROXYHAT_PASSWORD: "p", PROXYHAT_COUNTRY: "us",
+      PROXYHAT_REGION: "new_york", PROXYHAT_CITY: "new_york_city",
+    });
+    expect(decodeURIComponent(spec!.uri)).toContain("-country-us-region-new_york-city-new_york_city");
+  });
 });
