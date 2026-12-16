@@ -40,7 +40,7 @@ export function isUsableSubUser(s: {
   used_traffic: number;
 }): boolean {
   if (s.suspended_at) return false;
-  if (s.lifecycle_status && s.lifecycle_status !== "active") return false;
+  if (s.lifecycle_status !== "active") return false;
   if (s.provisioning) return false;
   if (s.is_traffic_limited === false) return true;
   return s.used_traffic < s.traffic_limit;

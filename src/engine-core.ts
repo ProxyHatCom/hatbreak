@@ -42,9 +42,14 @@ export interface RetrieveResult {
  */
 export async function retrieve(url: string, options: RetrieveOptions = {}): Promise<RetrieveResult> {
   const { render = "auto", onlyMainContent = true, screenshot = false, env = process.env } = options;
-  const solver = options.solver ?? solverFromEnv(env);
+  const solver = options.solver === undefined ? solverFromEnv(env) : options.solver;
   const humanize = options.humanize ?? true;
-  assertFetchable(url); // SSRF guard (also enforced in fetchPage).
+  try {
+    assertFetchable(url); // SSRF guard (also enforced in fetchPage).
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new UnblockError(msg, msg, "http");
+  }
 
   const browserOpts = { onlyMainContent, env, solver, humanize };
 
@@ -89,7 +94,15 @@ interface ViaBrowserOpts {
 
 async function viaBrowser(url: string, opts: ViaBrowserOpts): Promise<RetrieveResult> {
   const { onlyMainContent, screenshot, env, solver, humanize, reason } = opts;
-  const proxy = hasProxy(env) ? await resolveProxySpec(env) : null;
+  let proxy = null;
+  if (hasProxy(env)) {
+    try {
+      proxy = await resolveProxySpec(env);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new UnblockError(`proxy setup failed: ${reason}`, reason, "proxy");
+    }
+  }
 
   let r;
   try {

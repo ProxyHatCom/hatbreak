@@ -94,7 +94,7 @@ Proxy connection is built on the official [`proxyhat`](https://www.npmjs.com/pac
 | `humanize` | `boolean` | `true` | Human-like mouse/scroll behavior in the browser. |
 | `env` | `NodeJS.ProcessEnv` | `process.env` | Environment to read proxy and solver config from. |
 
-`new Unblock({ env, solver })` takes the same `env` / `solver`; `ub.fetch(url, { render, onlyMainContent })` and `ub.screenshot(url)` forward to `retrieve()`. Errors are `UnblockError` with `kind`: `block`, `network`, `http`, `proxy` or `render`.
+`new Unblock({ env, solver })` takes the same `env` / `solver`; `ub.fetch(url, { render, onlyMainContent })` and `ub.screenshot(url)` forward to `retrieve()`. All errors (including bad URLs and proxy/geo configuration errors) are `UnblockError` with `kind`: `block`, `network`, `http`, `proxy` or `render`.
 
 ## `fetch` result
 
