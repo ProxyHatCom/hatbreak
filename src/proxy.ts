@@ -133,6 +133,12 @@ function gatewaySpec(creds: GatewayCreds, env: NodeJS.ProcessEnv, label: string)
         '(e.g. PROXYHAT_COUNTRY=us PROXYHAT_REGION=new_york PROXYHAT_CITY=new_york_city). Use the location codes from GET /v1/locations/*.',
     );
   }
+  if (isSet(env.PROXYHAT_REGION) && !isSet(env.PROXYHAT_COUNTRY)) {
+    throw new Error(
+      "PROXYHAT_REGION requires PROXYHAT_COUNTRY: a region code is only meaningful inside a country " +
+        "(e.g. PROXYHAT_COUNTRY=us PROXYHAT_REGION=new_york). Use the location codes from GET /v1/locations/*.",
+    );
+  }
   const username = buildProxyUsername(creds.username, {
     country: env.PROXYHAT_COUNTRY,
     region: env.PROXYHAT_REGION,

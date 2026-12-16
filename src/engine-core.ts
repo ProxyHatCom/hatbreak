@@ -109,7 +109,7 @@ async function viaBrowser(url: string, opts: ViaBrowserOpts): Promise<RetrieveRe
     r = await renderPage(url, { proxy, screenshot, solver, humanize });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    throw new UnblockError(`browser render failed for ${url}: ${msg}`, `Could not render ${safeHost(url)}: ${msg}`);
+    throw new UnblockError(`browser render failed for ${url}: ${msg}`, `Could not render ${safeHost(url)}: ${msg}`, "render");
   }
 
   const extracted = htmlToMarkdown(r.html, r.finalUrl, onlyMainContent);

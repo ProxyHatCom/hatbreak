@@ -130,7 +130,7 @@ export async function fetchPage(url: string, options: FetchOptions = {}): Promis
       spec = await resolveProxySpec(env);
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      throw new UnblockError(`proxy setup failed: ${reason}`, reason);
+      throw new UnblockError(`proxy setup failed: ${reason}`, reason, "proxy");
     }
   }
 

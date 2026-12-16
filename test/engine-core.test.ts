@@ -104,6 +104,13 @@ describe("retrieve() escalation orchestration", () => {
     expect(renderMock).not.toHaveBeenCalled();
   });
 
+  it("reports a browser render failure as kind render", async () => {
+    renderMock.mockRejectedValue(new Error("boom"));
+    const err = await retrieve("https://site.example", { render: "browser", env: {} }).catch((e) => e);
+    expect(err).toBeInstanceOf(UnblockError);
+    expect(err.kind).toBe("render");
+  });
+
   it("wraps an SSRF-refused URL in UnblockError", async () => {
     await expect(retrieve("http://127.0.0.1/", { env: {} })).rejects.toBeInstanceOf(UnblockError);
   });

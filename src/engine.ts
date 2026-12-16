@@ -1,4 +1,5 @@
 import { closeBrowser } from "./browser.js";
+import { UnblockError } from "./http.js";
 import { retrieve, type RenderMode, type RetrieveResult } from "./engine-core.js";
 import type { SolverConfig } from "./solver.js";
 
@@ -45,7 +46,7 @@ export class Unblock {
   /** Render a URL in a real browser and return a PNG screenshot. */
   async screenshot(url: string): Promise<Buffer> {
     const result = await retrieve(url, { screenshot: true, env: this.env, solver: this.solver });
-    if (!result.screenshot) throw new Error("No screenshot was captured");
+    if (!result.screenshot) throw new UnblockError("No screenshot was captured", "No screenshot was captured", "render");
     return result.screenshot;
   }
 
