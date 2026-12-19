@@ -55,7 +55,7 @@ const page = await retrieve("https://example.com", { render: "auto" });
 |---|---|
 | Server-rendered sites (news, docs, forums, catalogs) | ✅ Fast HTTP path |
 | JavaScript / SPA sites | ✅ Auto-escalates to the browser and renders |
-| Geo-restricted content | ✅ Exit from 148+ countries (residential) |
+| Geo-restricted content | ✅ Exit from 150+ countries (residential) |
 | Datacenter-IP blocks / IP rate limits | ✅ Rotating residential IPs |
 | Common Cloudflare / anti-bot | ✅ Browser + residential fingerprint + behavior |
 | Interactive CAPTCHAs (Turnstile / reCAPTCHA / hCaptcha) | ✅ With a solver key (`CAPTCHA_API_KEY`) |
